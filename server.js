@@ -204,6 +204,25 @@ app.use((req, res, next) => {
 
 app.use(express.static(ROOT, { dotfiles: 'deny', index: 'index.html' }));
 
+// Диагностика почты: откройте в браузере https://dradex.ru/api/mail-check
+// Показывает, заданы ли переменные и пускает ли хостинг соединение с SMTP.
+app.get('/api/mail-check', async (_req, res) => {
+  const port = Number(process.env.SMTP_PORT || 465);
+  const tx = transport();
+  if (!tx) {
+    return res.json({ ok: false, configured: false, port, error: 'нет SMTP_HOST, SMTP_USER или SMTP_PASS' });
+  }
+  try {
+    await withTimeout(tx.verify(), 15000);
+    return res.json({ ok: true, configured: true, verified: true, port });
+  } catch (e) {
+    return res.json({
+      ok: false, configured: true, verified: false, port,
+      error: String((e && e.message) || 'ошибка соединения').slice(0, 200)
+    });
+  }
+});
+
 app.post('/api/order', (req, res) => {
   const ip = (req.headers['x-forwarded-for'] || req.ip || '').toString().split(',')[0].trim();
   if (req.body && req.body.website) return res.status(400).json({ ok: false, error: 'spam' });

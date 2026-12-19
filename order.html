@@ -85,7 +85,7 @@
 
   <div id="done" class="ok hidden" style="margin-top:32px">
     <h3>Заявка принята</h3>
-    <p>Письмо с деталями ушло — отвечу на указанную почту в течение дня.
+    <p id="doneText">Письмо с деталями ушло — отвечу на указанную почту в течение дня.
       Если срочно, напишите на <a href="mailto:dradex3d@bk.ru">dradex3d@bk.ru</a>.</p>
     <p style="margin-top:14px"><a class="btn ghost" href="index.html">На главную</a></p>
   </div>
@@ -144,6 +144,12 @@ form.addEventListener('submit', async e => {
     if (j.ok) {
       form.classList.add('hidden');
       document.getElementById('done').classList.remove('hidden');
+      // если сервер не смог отправить письмо, честно об этом говорим
+      if (j.warning) {
+        document.getElementById('doneText').innerHTML =
+          'Заявка ушла. Если вам не ответят в течение дня, продублируйте её ' +
+          'на <a href="mailto:dradex3d@bk.ru">dradex3d@bk.ru</a>.';
+      }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else if (j.error === 'too_big') {
       fail('Модель ' + j.size + ' — больше предела ' + j.limit + ' мм. Уменьшите или пришлите разбитую на части.');
