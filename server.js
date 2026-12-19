@@ -7,7 +7,7 @@ const nodemailer = require('nodemailer');
 const PORT = process.env.PORT || 3000;
 const MAX_MB = Number(process.env.MAX_FILE_MB || 50);
 const MAX_SIDE = Number(process.env.MAX_SIDE_MM || 260);
-const LIMIT_PER_HOUR = Number(process.env.RATE_LIMIT_PER_HOUR || 3);
+const LIMIT_PER_HOUR = Number(process.env.RATE_LIMIT_PER_HOUR || 10);
 
 const ROOT = __dirname;
 
@@ -140,8 +140,20 @@ function transport() {
     host: SMTP_HOST,
     port: Number(SMTP_PORT || 465),
     secure: String(SMTP_SECURE || 'true') === 'true',
-    auth: { user: SMTP_USER, pass: SMTP_PASS }
+    auth: { user: SMTP_USER, pass: SMTP_PASS },
+    // Без этих таймаутов форма висит, если порт SMTP заблокирован хостингом
+    connectionTimeout: 12000,
+    greetingTimeout: 12000,
+    socketTimeout: 20000
   });
+}
+
+// Жёсткий предел на отправку: посетитель не должен ждать дольше 25 секунд
+function withTimeout(promise, ms) {
+  return Promise.race([
+    promise,
+    new Promise((_res, rej) => setTimeout(() => rej(new Error('mail timeout')), ms))
+  ]);
 }
 
 const escape = s => String(s || '').replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c]));
@@ -195,7 +207,6 @@ app.use(express.static(ROOT, { dotfiles: 'deny', index: 'index.html' }));
 app.post('/api/order', (req, res) => {
   const ip = (req.headers['x-forwarded-for'] || req.ip || '').toString().split(',')[0].trim();
   if (req.body && req.body.website) return res.status(400).json({ ok: false, error: 'spam' });
-  if (!rateOk(ip)) return res.status(429).json({ ok: false, error: 'limit' });
 
   upload(req, res, async err => {
     if (err) {
@@ -217,6 +228,13 @@ app.post('/api/order', (req, res) => {
       });
     }
 
+    // счётчик считает только заявки, прошедшие проверку, — чтобы
+    // исправление ошибки в форме не упиралось в лимит
+    if (!rateOk(ip)) {
+      fs.unlink(req.file.path, () => {});
+      return res.status(429).json({ ok: false, error: 'limit' });
+    }
+
     const order = {
       id: Date.now().toString(36),
       name, email, phone, material, qty, comment,
@@ -236,14 +254,14 @@ app.post('/api/order', (req, res) => {
 
     const totalMb = req.file.size / 1024 / 1024;
     try {
-      await tx.sendMail({
+      await withTimeout(tx.sendMail({
         from: process.env.MAIL_FROM || 'Dradex 3D <dradex3d@bk.ru>',
         to: process.env.MAIL_TO || 'dradex3d@bk.ru',
         replyTo: email,
         subject: `Заказ на печать — ${name} — ${order.createdAt}`,
         html: letterHtml(order),
         attachments: totalMb <= 20 ? [{ filename: req.file.originalname, path: req.file.path }] : []
-      });
+      }), 25000);
     } catch (e) {
       console.error('mail failed', e.message);
       return res.status(200).json({ ok: true, warning: 'mail_failed' });
