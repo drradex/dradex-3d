@@ -237,8 +237,8 @@ app.post('/api/order', (req, res) => {
     const totalMb = req.file.size / 1024 / 1024;
     try {
       await tx.sendMail({
-        from: process.env.MAIL_FROM || 'Dradex 3D <orders@dradex.ru>',
-        to: process.env.MAIL_TO || 'vladmihofficail@mail.ru',
+        from: process.env.MAIL_FROM || 'Dradex 3D <dradex3d@bk.ru>',
+        to: process.env.MAIL_TO || 'dradex3d@bk.ru',
         replyTo: email,
         subject: `Заказ на печать — ${name} — ${order.createdAt}`,
         html: letterHtml(order),
