@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Заявка на печать — Dradex 3D</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="nav"><div class="wrap in">
+  <a class="logo" href="index.html">Dradex<span>·</span>3D</a>
+  <nav><a href="index.html#terms">Сроки</a><a href="index.html#materials">Материалы</a></nav>
+  <a class="btn ghost" href="index.html">← На главную</a>
+</div></div>
+
+<main class="wrap form-wrap">
+  <div class="eyebrow">Заявка на печать</div>
+  <h1>Пришлите модель</h1>
+  <p class="lead">Заполните поля и прикрепите файл. Проверю геометрию, напишу срок и цену
+    на указанную почту.</p>
+
+  <form id="f" novalidate style="margin-top:38px">
+    <div class="row2">
+      <div class="field">
+        <label for="name">Имя</label>
+        <input id="name" name="name" required placeholder="Как к вам обращаться">
+      </div>
+      <div class="field">
+        <label for="email">Почта</label>
+        <input id="email" name="email" type="email" required placeholder="you@mail.ru">
+      </div>
+    </div>
+
+    <div class="row2">
+      <div class="field">
+        <label for="phone">Телефон или Telegram</label>
+        <input id="phone" name="phone" placeholder="+7 … или @nickname">
+      </div>
+      <div class="field">
+        <label for="material">Материал</label>
+        <select id="material" name="material">
+          <option>PLA</option>
+          <option>PETG</option>
+          <option>Подскажите</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row2">
+      <div class="field">
+        <label for="qty">Количество</label>
+        <input id="qty" name="qty" type="number" min="1" max="100" value="1">
+      </div>
+      <div class="field">
+        <label for="color">Цвет / пожелания</label>
+        <input id="color" name="comment" placeholder="например: чёрный матовый">
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Файл модели</label>
+      <div class="drop" id="drop">
+        <b>Перетащите файл сюда</b>
+        <span>или нажмите, чтобы выбрать · STL, OBJ, 3MF, STEP · до 50 МБ</span>
+        <div class="chosen" id="chosen"></div>
+      </div>
+      <input class="hidden" id="file" name="model" type="file" accept=".stl,.obj,.3mf,.step,.stp">
+      <div class="hint">Габариты проверю автоматически: максимум 260 × 260 × 260 мм.</div>
+    </div>
+
+    <div class="field">
+      <label for="note">Комментарий к заказу</label>
+      <textarea id="note" name="task" placeholder="Что это за деталь, для чего, есть ли срок «к дате»"></textarea>
+    </div>
+
+    <input type="text" name="website" class="hidden" tabindex="-1" autocomplete="off">
+
+    <div id="err" class="err hidden"></div>
+    <button class="btn" id="submit" type="submit" style="width:100%;justify-content:center">
+      Отправить заявку
+    </button>
+    <div class="hint">Отправляя заявку, вы соглашаетесь на обработку указанных данных для связи по заказу.</div>
+  </form>
+
+  <div id="done" class="ok hidden" style="margin-top:32px">
+    <h3>Заявка принята</h3>
+    <p>Письмо с деталями ушло — отвечу на указанную почту в течение дня.
+      Если срочно, напишите на <a href="mailto:vladmihofficail@mail.ru">vladmihofficail@mail.ru</a>.</p>
+    <p style="margin-top:14px"><a class="btn ghost" href="index.html">На главную</a></p>
+  </div>
+</main>
+
+<script>
+const drop = document.getElementById('drop');
+const fileInput = document.getElementById('file');
+const chosen = document.getElementById('chosen');
+const form = document.getElementById('f');
+const errBox = document.getElementById('err');
+const btn = document.getElementById('submit');
+const MAX_MB = 50;
+const OK_EXT = ['stl','obj','3mf','step','stp'];
+
+drop.addEventListener('click', () => fileInput.click());
+['dragenter','dragover'].forEach(e => drop.addEventListener(e, ev => {
+  ev.preventDefault(); drop.classList.add('over');
+}));
+['dragleave','drop'].forEach(e => drop.addEventListener(e, ev => {
+  ev.preventDefault(); drop.classList.remove('over');
+}));
+drop.addEventListener('drop', ev => {
+  if (ev.dataTransfer.files.length) { fileInput.files = ev.dataTransfer.files; showFile(); }
+});
+fileInput.addEventListener('change', showFile);
+
+function showFile(){
+  const f = fileInput.files[0];
+  if (!f) { chosen.textContent = ''; return; }
+  const ext = f.name.split('.').pop().toLowerCase();
+  if (!OK_EXT.includes(ext)) { chosen.textContent = 'Формат не поддерживается: нужен STL, OBJ, 3MF или STEP'; return; }
+  if (f.size > MAX_MB * 1024 * 1024) { chosen.textContent = 'Файл больше ' + MAX_MB + ' МБ'; return; }
+  chosen.textContent = f.name + ' · ' + (f.size / 1024 / 1024).toFixed(1) + ' МБ';
+}
+
+function fail(msg){ errBox.textContent = msg; errBox.classList.remove('hidden'); }
+
+form.addEventListener('submit', async e => {
+  e.preventDefault();
+  errBox.classList.add('hidden');
+  const name = form.name.value.trim();
+  const email = form.email.value.trim();
+  if (!name) return fail('Укажите имя');
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return fail('Проверьте адрес почты');
+  if (!fileInput.files.length) return fail('Прикрепите файл модели');
+
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Отправляю…';
+  try {
+    const fd = new FormData(form);
+    fd.set('note', form.note.value);
+    fd.set('comment', [form.comment.value, form.note.value].filter(Boolean).join(' · '));
+    const r = await fetch('/api/order', { method: 'POST', body: fd });
+    const j = await r.json();
+    if (j.ok) {
+      form.classList.add('hidden');
+      document.getElementById('done').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else if (j.error === 'too_big') {
+      fail('Модель ' + j.size + ' — больше предела ' + j.limit + ' мм. Уменьшите или пришлите разбитую на части.');
+      reset();
+    } else if (j.error === 'size') {
+      fail('Файл больше ' + MAX_MB + ' МБ');
+      reset();
+    } else if (j.error === 'format') {
+      fail('Такой формат не принимается. Нужен STL, OBJ, 3MF или STEP.');
+      reset();
+    } else if (j.error === 'limit') {
+      fail('Слишком много заявок за час. Напишите напрямую на почту.');
+      reset();
+    } else {
+      fail('Не получилось отправить. Попробуйте ещё раз или напишите на почту.');
+      reset();
+    }
+  } catch {
+    fail('Сеть недоступна. Проверьте соединение и повторите.');
+    reset();
+  }
+});
+
+function reset(){
+  btn.disabled = false;
+  btn.textContent = 'Отправить заявку';
+}
+</script>
+</body>
+</html>

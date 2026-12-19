@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: dradex-3d
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: 20.11.1
+      - key: MAIL_TO
+        value: vladmihofficail@mail.ru
+      - key: MAIL_FROM
+        value: Dradex 3D <orders@dradex.ru>
+      - key: MAX_FILE_MB
+        value: "50"
+      - key: MAX_SIDE_MM
+        value: "260"
+      - key: RATE_LIMIT_PER_HOUR
+        value: "3"

@@ -1,0 +1,139 @@
+:root{
+  --ink:#0b0c0a; --panel:#14150f; --panel2:#1b1d14;
+  --paper:#f2f0e6; --dim:#a8a99b; --line:rgba(242,240,230,.14);
+  --hot:#ff6a2a; --lime:#c9f24a;
+  --display:"Avenir Next Condensed","Futura","Helvetica Neue",sans-serif;
+  --body:"Avenir Next","Helvetica Neue",Arial,sans-serif;
+  --mono:"SF Mono",Menlo,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;background:var(--ink);color:var(--paper);font-family:var(--body);
+  line-height:1.55;-webkit-font-smoothing:antialiased;
+  background-image:
+    radial-gradient(900px 520px at 88% -8%, rgba(255,106,42,.16), transparent 62%),
+    radial-gradient(760px 460px at -6% 108%, rgba(201,242,74,.10), transparent 60%),
+    repeating-linear-gradient(0deg, rgba(242,240,230,.035) 0 1px, transparent 1px 26px);
+}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1160px;margin:0 auto;padding:0 24px}
+
+/* ---------- шапка ---------- */
+.nav{position:sticky;top:0;z-index:40;backdrop-filter:blur(12px);
+  background:rgba(11,12,10,.78);border-bottom:1px solid var(--line)}
+.nav .in{display:flex;align-items:center;justify-content:space-between;gap:18px;height:66px}
+.logo{font-family:var(--display);font-weight:700;font-size:22px;letter-spacing:.06em;text-transform:uppercase}
+.logo span{color:var(--hot)}
+.nav nav{display:flex;gap:26px;font-size:13.5px;color:var(--dim)}
+.nav nav a:hover{color:var(--paper)}
+@media(max-width:760px){.nav nav{display:none}}
+
+/* ---------- кнопки ---------- */
+.btn{display:inline-flex;align-items:center;gap:10px;border:0;cursor:pointer;
+  font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;
+  padding:15px 24px;background:var(--hot);color:#120a05;font-weight:700;
+  transition:transform .16s, box-shadow .16s}
+.btn:hover{transform:translateY(-2px);box-shadow:0 14px 34px rgba(255,106,42,.28)}
+.btn.ghost{background:transparent;color:var(--paper);border:1px solid var(--line);font-weight:600}
+.btn.ghost:hover{border-color:var(--lime);color:var(--lime);box-shadow:none}
+
+/* ---------- герой ---------- */
+.hero{padding:74px 0 40px}
+.eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.34em;text-transform:uppercase;color:var(--lime)}
+h1{font-family:var(--display);font-weight:700;font-size:clamp(44px,8.6vw,104px);
+  line-height:.85;letter-spacing:-.02em;text-transform:uppercase;margin:20px 0 22px}
+h1 em{font-style:normal;color:transparent;-webkit-text-stroke:1.6px var(--hot)}
+.lead{max-width:56ch;color:var(--dim);font-size:17px}
+.lead b{color:var(--paper);font-weight:600}
+.hero-cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:30px}
+
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;margin:54px 0 0;
+  background:var(--line);border:1px solid var(--line)}
+.stat{background:var(--panel);padding:20px 18px}
+.stat b{display:block;font-family:var(--display);font-size:30px;line-height:1;letter-spacing:-.01em}
+.stat span{font-family:var(--mono);font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--dim)}
+@media(max-width:720px){.stats{grid-template-columns:repeat(2,1fr)}}
+
+/* ---------- секции ---------- */
+section{padding:64px 0}
+.sec-head{display:flex;align-items:baseline;gap:18px;margin-bottom:30px;flex-wrap:wrap}
+.sec-head h2{font-family:var(--display);font-size:clamp(28px,4.4vw,46px);line-height:1;
+  text-transform:uppercase;letter-spacing:-.01em;margin:0;font-weight:700}
+.sec-head p{color:var(--dim);font-size:14px;margin:0}
+.rule{height:1px;background:var(--line);flex:1;min-width:40px}
+
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.cards.two{grid-template-columns:repeat(2,1fr)}
+@media(max-width:840px){.cards,.cards.two{grid-template-columns:1fr}}
+.card{background:linear-gradient(165deg,var(--panel2),var(--panel));
+  border:1px solid var(--line);padding:26px 24px;position:relative;overflow:hidden;
+  transition:border-color .18s, transform .18s}
+.card:hover{border-color:rgba(255,106,42,.45);transform:translateY(-3px)}
+.card .num{font-family:var(--mono);font-size:11px;letter-spacing:.28em;color:var(--hot)}
+.card h3{font-family:var(--display);font-size:24px;text-transform:uppercase;margin:12px 0 8px;letter-spacing:.01em}
+.card p{margin:0;color:var(--dim);font-size:14.5px}
+.card .big{font-family:var(--display);font-size:44px;line-height:1;color:var(--paper);margin:6px 0 10px}
+
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line)}
+@media(max-width:840px){.steps{grid-template-columns:repeat(2,1fr)}}
+.step{background:var(--panel);padding:24px 20px}
+.step i{font-family:var(--mono);font-style:normal;font-size:11px;color:var(--lime);letter-spacing:.24em}
+.step b{display:block;margin:10px 0 6px;font-size:15.5px}
+.step span{color:var(--dim);font-size:13.5px}
+
+.limit{display:grid;grid-template-columns:1.1fr .9fr;gap:34px;align-items:center;
+  border:1px solid var(--line);background:linear-gradient(150deg,var(--panel2),var(--panel));padding:34px}
+@media(max-width:840px){.limit{grid-template-columns:1fr}}
+.limit h3{font-family:var(--display);font-size:34px;text-transform:uppercase;margin:0 0 12px;line-height:1}
+.limit p{color:var(--dim);margin:0 0 10px}
+.cube{width:min(260px,100%);aspect-ratio:1;max-width:260px;margin:0 auto 46px;position:relative;
+  transform:rotateX(52deg) rotateZ(45deg);transform-style:preserve-3d;
+  border:1.5px solid var(--hot);box-shadow:0 0 0 1px rgba(255,106,42,.25), 22px 22px 0 -10px rgba(255,106,42,.16);
+  background:repeating-linear-gradient(0deg, rgba(255,106,42,.10) 0 3px, transparent 3px 12px)}
+.cube::after{content:"260 × 260 × 260";position:absolute;inset:auto 0 -46px;transform:rotateZ(-45deg) rotateX(-52deg);
+  text-align:center;font-family:var(--mono);font-size:11px;letter-spacing:.22em;color:var(--dim)}
+
+.cta{text-align:center;padding:80px 0 96px}
+.cta h2{font-family:var(--display);font-size:clamp(34px,6vw,64px);text-transform:uppercase;
+  line-height:.9;margin:0 0 18px;letter-spacing:-.015em}
+.cta p{color:var(--dim);max-width:48ch;margin:0 auto 28px}
+
+footer{border-top:1px solid var(--line);padding:30px 0 44px;color:var(--dim);font-size:13px}
+footer .in{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+footer a{border-bottom:1px solid rgba(255,106,42,.5)}
+
+/* ---------- форма ---------- */
+.form-wrap{max-width:760px;margin:0 auto;padding:52px 0 90px}
+.form-wrap h1{font-size:clamp(34px,6vw,62px)}
+.field{margin-bottom:20px}
+.field label{display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.24em;
+  text-transform:uppercase;color:var(--dim);margin-bottom:8px}
+.field input,.field select,.field textarea{
+  width:100%;background:var(--panel);border:1px solid var(--line);color:var(--paper);
+  padding:14px 15px;font-family:var(--body);font-size:15px;outline:none;transition:border-color .16s}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--hot)}
+.field textarea{min-height:110px;resize:vertical}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:640px){.row2{grid-template-columns:1fr}}
+
+.drop{border:1.5px dashed rgba(242,240,230,.28);padding:34px 22px;text-align:center;
+  cursor:pointer;transition:.18s;background:rgba(255,255,255,.015)}
+.drop:hover,.drop.over{border-color:var(--hot);background:rgba(255,106,42,.06)}
+.drop b{display:block;font-size:16px;margin-bottom:6px}
+.drop span{color:var(--dim);font-size:13px}
+.drop .chosen{margin-top:12px;font-family:var(--mono);font-size:12px;color:var(--lime);word-break:break-all}
+
+.hidden{display:none !important}
+.hint{font-size:12.5px;color:var(--dim);margin-top:8px}
+.err{color:#ff8a63;font-size:13.5px;margin-top:12px}
+.ok{padding:26px;border:1px solid rgba(201,242,74,.5);background:rgba(201,242,74,.07)}
+.ok h3{font-family:var(--display);font-size:30px;text-transform:uppercase;margin:0 0 8px}
+.ok p{color:var(--dim);margin:0}
+.spinner{width:16px;height:16px;border:2px solid rgba(18,10,5,.3);border-top-color:#120a05;
+  border-radius:50%;animation:spin .7s linear infinite;display:inline-block}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+@keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.fx{animation:up .7s cubic-bezier(.2,.7,.3,1) both}
+.fx.d1{animation-delay:.08s}.fx.d2{animation-delay:.16s}.fx.d3{animation-delay:.24s}
