@@ -174,6 +174,49 @@ function letterHtml(o) {
   </div>`;
 }
 
+/* ---------- отправка письма ---------- */
+// Канал 1 — Brevo по HTTPS (порт 443): работает там, где SMTP-порты закрыты.
+// Канал 2 — обычный SMTP, если ключа Brevo нет.
+const BREVO_KEY = () => String(process.env.BREVO_API_KEY || '').trim();
+const MAIL_TO = () => process.env.MAIL_TO || 'dradex3d@bk.ru';
+const MAIL_FROM_EMAIL = () => process.env.MAIL_FROM_EMAIL || MAIL_TO();
+const MAIL_FROM_NAME = () => process.env.MAIL_FROM_NAME || 'Dradex 3D';
+
+async function sendBrevo(order, file) {
+  const payload = {
+    sender: { email: MAIL_FROM_EMAIL(), name: MAIL_FROM_NAME() },
+    to: [{ email: MAIL_TO() }],
+    replyTo: { email: order.email },
+    subject: `Заказ на печать — ${order.name} — ${order.createdAt}`,
+    htmlContent: letterHtml(order)
+  };
+  if (file.size / 1024 / 1024 <= 20) {
+    payload.attachment = [{ name: file.originalname, content: fs.readFileSync(file.path).toString('base64') }];
+  }
+  const r = await fetch('https://api.brevo.com/v3/smtp/email', {
+    method: 'POST',
+    headers: { 'api-key': BREVO_KEY(), 'content-type': 'application/json', accept: 'application/json' },
+    body: JSON.stringify(payload)
+  });
+  if (!r.ok) throw new Error('brevo ' + r.status + ' ' + (await r.text()).slice(0, 300));
+}
+
+// возвращает true, если письмо реально отправлено; false — если почта не настроена
+async function sendLetter(order, file) {
+  if (BREVO_KEY()) { await sendBrevo(order, file); return true; }
+  const tx = transport();
+  if (!tx) return false;
+  await tx.sendMail({
+    from: process.env.MAIL_FROM || `Dradex 3D <${MAIL_TO()}>`,
+    to: MAIL_TO(),
+    replyTo: order.email,
+    subject: `Заказ на печать — ${order.name} — ${order.createdAt}`,
+    html: letterHtml(order),
+    attachments: file.size / 1024 / 1024 <= 20 ? [{ filename: file.originalname, path: file.path }] : []
+  });
+  return true;
+}
+
 /* ---------- лимит заявок ---------- */
 const hits = new Map();
 function rateOk(ip) {
@@ -208,16 +251,34 @@ app.use(express.static(ROOT, { dotfiles: 'deny', index: 'index.html' }));
 // Показывает, заданы ли переменные и пускает ли хостинг соединение с SMTP.
 app.get('/api/mail-check', async (_req, res) => {
   const port = Number(process.env.SMTP_PORT || 465);
+  // канал Brevo: проверяем ключ запросом к их API по HTTPS
+  if (BREVO_KEY()) {
+    try {
+      const r = await withTimeout(fetch('https://api.brevo.com/v3/account', {
+        headers: { 'api-key': BREVO_KEY(), accept: 'application/json' }
+      }), 15000);
+      const body = await r.text();
+      return res.json({
+        ok: r.ok, channel: 'brevo', configured: true, verified: r.ok,
+        error: r.ok ? undefined : ('brevo ' + r.status + ' ' + body.slice(0, 200))
+      });
+    } catch (e) {
+      return res.json({
+        ok: false, channel: 'brevo', configured: true, verified: false,
+        error: String((e && e.message) || 'ошибка соединения').slice(0, 200)
+      });
+    }
+  }
   const tx = transport();
   if (!tx) {
-    return res.json({ ok: false, configured: false, port, error: 'нет SMTP_HOST, SMTP_USER или SMTP_PASS' });
+    return res.json({ ok: false, channel: 'none', configured: false, port, error: 'нет SMTP_HOST, SMTP_USER или SMTP_PASS и нет BREVO_API_KEY' });
   }
   try {
     await withTimeout(tx.verify(), 15000);
-    return res.json({ ok: true, configured: true, verified: true, port });
+    return res.json({ ok: true, channel: 'smtp', configured: true, verified: true, port });
   } catch (e) {
     return res.json({
-      ok: false, configured: true, verified: false, port,
+      ok: false, channel: 'smtp', configured: true, verified: false, port,
       error: String((e && e.message) || 'ошибка соединения').slice(0, 200)
     });
   }
@@ -268,22 +329,14 @@ app.post('/api/order', (req, res) => {
     all.unshift(order);
     fs.writeFileSync(log, JSON.stringify(all, null, 2));
 
-    const tx = transport();
-    if (!tx) return res.status(200).json({ ok: true, warning: 'mail_not_configured' });
-
-    const totalMb = req.file.size / 1024 / 1024;
+    if (!BREVO_KEY() && !transport()) {
+      return res.status(200).json({ ok: true, warning: 'mail_not_configured' });
+    }
     try {
-      await withTimeout(tx.sendMail({
-        from: process.env.MAIL_FROM || 'Dradex 3D <dradex3d@bk.ru>',
-        to: process.env.MAIL_TO || 'dradex3d@bk.ru',
-        replyTo: email,
-        subject: `Заказ на печать — ${name} — ${order.createdAt}`,
-        html: letterHtml(order),
-        attachments: totalMb <= 20 ? [{ filename: req.file.originalname, path: req.file.path }] : []
-      }), 25000);
+      await withTimeout(sendLetter(order, req.file), 25000);
     } catch (e) {
       console.error('mail failed', e.message);
-      return res.status(200).json({ ok: true, warning: 'mail_failed' });
+      return res.status(200).json({ ok: true, warning: 'mail_failed', why: String(e.message || '').slice(0, 200) });
     }
     res.json({ ok: true });
   });
